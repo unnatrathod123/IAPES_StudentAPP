@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { usePushNotifications } from '../../hooks/usePushNotifications';
 
@@ -8,21 +9,55 @@ export default function StudentDashboard() {
   usePushNotifications(); // Core loop initialization
   const router = useRouter();
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [studentName, setStudentName] = useState('Student');
+  const [initials, setInitials] = useState('S');
+  const [cohortName, setCohortName] = useState('N/A');
+  const [cohortCode, setCohortCode] = useState('N/A');
+  const [programName, setProgramName] = useState('N/A');
+  const [institutionName, setInstitutionName] = useState('N/A');
+
+  useEffect(() => {
+    const loadUserData = async () => {
+      try {
+        const userDataStr = await AsyncStorage.getItem('user_data');
+        if (userDataStr) {
+          const user = JSON.parse(userDataStr);
+          const name = user.name || 'Student';
+          setStudentName(name);
+          setCohortName(user.cohort || 'N/A');
+          setCohortCode(user.code || 'N/A');
+          setProgramName(user.program || 'N/A');
+          setInstitutionName(user.institution || 'N/A');
+
+          const words = name.trim().split(/\s+/);
+          if (words.length > 1) {
+            setInitials((words[0][0] + words[words.length - 1][0]).toUpperCase());
+          } else {
+            setInitials(name.charAt(0).toUpperCase());
+          }
+        }
+      } catch (e) {
+        console.error('Error loading user data:', e);
+      }
+    };
+    loadUserData();
+  }, []);
 
   return (
     <ScrollView className="flex-1 bg-[#f4f5f9] dark:bg-[#0a0c10] px-5 pt-14">
       {/* Header Profile Module */}
       <View className="mb-6 z-50">
-        <Text className="text-xs font-mono tracking-widest text-[#5a6080] mb-1 uppercase">Active Cohort: IAPES-B2026</Text>
+        <Text className="text-xs font-mono tracking-widest text-[#5a6080] mb-1 uppercase">{institutionName}</Text>
+        <Text className="text-[10px] font-mono tracking-widest text-[#a05ce0] mb-2 uppercase">{programName} • {cohortName} ({cohortCode})</Text>
         <View className="flex-row justify-between items-center z-50">
-          <Text className="text-2xl font-bold text-[#111318] dark:text-white tracking-tight">Hey, Unnat ! 🎓</Text>
+          <Text className="text-2xl font-bold text-[#111318] dark:text-white tracking-tight">Hey, {studentName.split(' ')[0]} ! 🎓</Text>
           <View className="relative z-50">
             {/* Profile Page Avatar */}
             <TouchableOpacity
               onPress={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
               className="h-12 w-12 rounded-full bg-white dark:bg-[#1e2130] items-center justify-center border border-[#a05ce0]/30 shadow-sm dark:shadow-none"
             >
-              <Text className="text-[#a05ce0] font-bold text-lg">U</Text>
+              <Text className="text-[#a05ce0] font-medium text-lg">{initials}</Text>
             </TouchableOpacity>
             <View className="absolute bottom-0 right-0 h-4 w-4 bg-[#5ce0a0] rounded-full border-2 border-[#f4f5f9] dark:border-[#0a0c10]" />
 
